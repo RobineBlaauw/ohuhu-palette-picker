@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ohuhu Palette Picker - Honolulu B 320</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', -apple-system, sans-serif; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useMemo, useCallback, useEffect } = React;
+
+// ═══════════════════════════════════════════════════════════════
+// OHUHU HONOLULU B 320 COMPLETE COLOR DATABASE
+// Codes & names from official swatch cards · Hex values are digital approximations
+// ═══════════════════════════════════════════════════════════════
+const OHUHU_COLORS = [
+  // ── YELLOW (Y) ── 36 colors
+  { code:"Y00", name:"Lemon Mist", hex:"#FEFCE8", family:"Y" },
+  { code:"Y02", name:"Lemon Chiffon", hex:"#FFF8DC", family:"Y" },
+  { code:"Y03", name:"Pastel Yellow", hex:"#FFF4A3", family:"Y" },
+  { code:"Y06", name:"Butter", hex:"#FFE680", family:"Y" },
+  { code:"Y07", name:"Banana Cream", hex:"#FFE066", family:"Y" },
+  { code:"Y09", name:"Summer Lemon", hex:"#FDE84E", family:"Y" },
+  { code:"Y14", name:"Pale Lemon Yellow", hex:"#F5E050", family:"Y" },
+  { code:"Y17", name:"Bright Lemon Yellow", hex:"#F0D828", family:"Y" },
+  { code:"Y19", name:"Canary", hex:"#F7D020", family:"Y" },
+  { code:"Y111", name:"Mustard", hex:"#D4A520", family:"Y" },
+  { code:"Y26", name:"Light Gold", hex:"#C8A830", family:"Y" },
+  { code:"Y27", name:"Sunflower", hex:"#E8B820", family:"Y" },
+  { code:"Y28", name:"Corn Yellow", hex:"#E8C830", family:"Y" },
+  { code:"Y29", name:"Melon Yellow", hex:"#F0C040", family:"Y" },
+  { code:"Y213", name:"Dark Marigold", hex:"#B87820", family:"Y" },
+  { code:"Y215", name:"Toffee", hex:"#9A7030", family:"Y" },
+  { code:"Y216", name:"Caramel", hex:"#A07828", family:"Y" },
+  { code:"Y34", name:"Eggnog Yellow", hex:"#EDD898", family:"Y" },
+  { code:"Y39", name:"Straw", hex:"#D8C078", family:"Y" },
+  { code:"Y311", name:"Termite Beige", hex:"#C8B080", family:"Y" },
+  { code:"Y315", name:"Olive Yellow", hex:"#8A8830", family:"Y" },
+  { code:"Y42", name:"Warm Ivory", hex:"#F0E8C8", family:"Y" },
+  { code:"Y45", name:"Cream", hex:"#F5E8B0", family:"Y" },
+  { code:"Y46", name:"Peach Yogurt", hex:"#F8D8A8", family:"Y" },
+  { code:"Y49", name:"Autumn Leaf", hex:"#B08830", family:"Y" },
+  { code:"Y410", name:"Goldenrod", hex:"#C89830", family:"Y" },
+  { code:"Y412", name:"Apple Cider", hex:"#A07828", family:"Y" },
+  { code:"Y413", name:"Fawn", hex:"#C0A070", family:"Y" },
+  { code:"Y415", name:"Sand Storm", hex:"#D0B878", family:"Y" },
+  { code:"Y416", name:"Golden Brown", hex:"#8A6820", family:"Y" },
+  { code:"Y55", name:"Champagne", hex:"#F0E0C0", family:"Y" },
+  { code:"Y59", name:"Marigold Yellow", hex:"#D8A830", family:"Y" },
+  { code:"Y515", name:"Light Walnut", hex:"#A89070", family:"Y" },
+  { code:"Y62", name:"Sandy Beige", hex:"#D8C8A0", family:"Y" },
+  { code:"Y69", name:"Milk Tea", hex:"#C8A878", family:"Y" },
+  { code:"Y611", name:"Dark Sand", hex:"#A89068", family:"Y" },
+
+  // ── YELLOW-RED / ORANGE (YR) ── 30 colors
+  { code:"YR00", name:"Barely Blush", hex:"#FDE8D8", family:"YR" },
+  { code:"YR03", name:"Pastel Blush", hex:"#FCD0B8", family:"YR" },
+  { code:"YR04", name:"Pastel Peach", hex:"#FCCCB0", family:"YR" },
+  { code:"YR06", name:"Raw Cashew", hex:"#D8A878", family:"YR" },
+  { code:"YR07", name:"Salmon Orange", hex:"#F09060", family:"YR" },
+  { code:"YR015", name:"Burnt Orange", hex:"#D87028", family:"YR" },
+  { code:"YR11", name:"Peachy Blush", hex:"#F8B898", family:"YR" },
+  { code:"YR17", name:"Sunset Orange", hex:"#E88840", family:"YR" },
+  { code:"YR19", name:"Marigold Orange", hex:"#E07828", family:"YR" },
+  { code:"YR111", name:"Persimmon", hex:"#D86030", family:"YR" },
+  { code:"YR112", name:"Orange", hex:"#E87020", family:"YR" },
+  { code:"YR213", name:"Squash Orange", hex:"#C86828", family:"YR" },
+  { code:"YR215", name:"Cherry Wood", hex:"#804028", family:"YR" },
+  { code:"YR33", name:"Rose Cream", hex:"#F0C8B0", family:"YR" },
+  { code:"YR34", name:"Peach Cream", hex:"#F8D8C0", family:"YR" },
+  { code:"YR39", name:"Cinnamon", hex:"#8A5030", family:"YR" },
+  { code:"YR312", name:"Earth Brown", hex:"#705030", family:"YR" },
+  { code:"YR313", name:"Potato Brown", hex:"#786040", family:"YR" },
+  { code:"YR314", name:"Sandalwood", hex:"#A08060", family:"YR" },
+  { code:"YR43", name:"Pale Cherry Pink", hex:"#F8C0B0", family:"YR" },
+  { code:"YR45", name:"Rosewater", hex:"#F0C0A8", family:"YR" },
+  { code:"YR47", name:"Dusty Peach", hex:"#E0A088", family:"YR" },
+  { code:"YR52", name:"Cameo Rose", hex:"#E8A890", family:"YR" },
+  { code:"YR55", name:"Pink Lemonade", hex:"#F8B898", family:"YR" },
+  { code:"YR57", name:"Tropical Peach", hex:"#F0A880", family:"YR" },
+  { code:"YR58", name:"Pink Sand", hex:"#E8A088", family:"YR" },
+  { code:"YR59", name:"Cantaloupe", hex:"#F0A070", family:"YR" },
+  { code:"YR511", name:"Pale Coral", hex:"#F8B8A0", family:"YR" },
+  { code:"YR513", name:"Papaya", hex:"#F87838", family:"YR" },
+  { code:"YR515", name:"Burnt Sienna", hex:"#985030", family:"YR" },
+
+  // ── EARTH / BROWN (E) ── 28 colors
+  { code:"E05", name:"Pale Moss", hex:"#C8C8A0", family:"E" },
+  { code:"E06", name:"Bog Mist", hex:"#A0A078", family:"E" },
+  { code:"E011", name:"Pale Camo Green", hex:"#B8B898", family:"E" },
+  { code:"E14", name:"Khaki Beige", hex:"#C8B890", family:"E" },
+  { code:"E17", name:"Sage Grey", hex:"#909880", family:"E" },
+  { code:"E19", name:"Dried Sage", hex:"#808868", family:"E" },
+  { code:"E22", name:"Lime Juice", hex:"#D8E0A0", family:"E" },
+  { code:"E26", name:"Pale Celery", hex:"#D0D8B0", family:"E" },
+  { code:"E211", name:"Light Elm Wood", hex:"#B8A880", family:"E" },
+  { code:"E212", name:"Dusty Olive", hex:"#707050", family:"E" },
+  { code:"E311", name:"Sandbar Brown", hex:"#887050", family:"E" },
+  { code:"E313", name:"Swamp Mud", hex:"#606040", family:"E" },
+  { code:"E314", name:"Military Olive", hex:"#585838", family:"E" },
+  { code:"E44", name:"Soft Sand", hex:"#D0B898", family:"E" },
+  { code:"E46", name:"Coral Sand", hex:"#C8A080", family:"E" },
+  { code:"E413", name:"Dark Brown", hex:"#604028", family:"E" },
+  { code:"E415", name:"Cedar Brown", hex:"#785838", family:"E" },
+  { code:"E58", name:"Fawn Brown", hex:"#A08060", family:"E" },
+  { code:"E511", name:"Chocolate Mocha", hex:"#684830", family:"E" },
+  { code:"E515", name:"Black Brown", hex:"#3A2818", family:"E" },
+  { code:"E69", name:"Russet Brown", hex:"#704828", family:"E" },
+  { code:"E610", name:"Light Mahogany", hex:"#805838", family:"E" },
+  { code:"E614", name:"Maple Syrup", hex:"#704020", family:"E" },
+  { code:"E713", name:"Red Bean", hex:"#885040", family:"E" },
+  { code:"E85", name:"Cherry Taupe", hex:"#A08070", family:"E" },
+  { code:"E92", name:"Ash Rose", hex:"#C8A898", family:"E" },
+  { code:"E97", name:"Deep Rose Grey", hex:"#988078", family:"E" },
+  { code:"E914", name:"Dark Brown", hex:"#604838", family:"E" },
+
+  // ── RED (R) ── 37 colors
+  { code:"R012", name:"Fruit Punch", hex:"#F07040", family:"R" },
+  { code:"R013", name:"Tomato", hex:"#E85040", family:"R" },
+  { code:"R014", name:"Deep Vermilion", hex:"#C83828", family:"R" },
+  { code:"R015", name:"Crimson", hex:"#B82828", family:"R" },
+  { code:"R016", name:"Chili Red", hex:"#A82020", family:"R" },
+  { code:"R15", name:"Lychee Juice", hex:"#F88070", family:"R" },
+  { code:"R16", name:"Light Salmon", hex:"#F8A898", family:"R" },
+  { code:"R112", name:"Reddish Pink", hex:"#E87888", family:"R" },
+  { code:"R22", name:"Ballet Pink", hex:"#F8C0C8", family:"R" },
+  { code:"R23", name:"Sakura", hex:"#F0A8B8", family:"R" },
+  { code:"R25", name:"Tender Pink", hex:"#F8B0B8", family:"R" },
+  { code:"R26", name:"Valentine Pink", hex:"#E87088", family:"R" },
+  { code:"R27", name:"Pink Satin", hex:"#F0A0B0", family:"R" },
+  { code:"R28", name:"Pink Carnation", hex:"#E89098", family:"R" },
+  { code:"R210", name:"Deep Blush", hex:"#C05868", family:"R" },
+  { code:"R211", name:"Ruby", hex:"#A03040", family:"R" },
+  { code:"R212", name:"Mulberry", hex:"#882848", family:"R" },
+  { code:"R213", name:"Pomegranate", hex:"#982838", family:"R" },
+  { code:"R215", name:"Morello Cherry", hex:"#802838", family:"R" },
+  { code:"R38", name:"Rose Pink", hex:"#E88898", family:"R" },
+  { code:"R310", name:"Purplish Pink", hex:"#C87088", family:"R" },
+  { code:"R312", name:"Magenta", hex:"#D83878", family:"R" },
+  { code:"R46", name:"Old Rose", hex:"#B87878", family:"R" },
+  { code:"R48", name:"Cherry Rose", hex:"#B85060", family:"R" },
+  { code:"R410", name:"Raspberry", hex:"#982848", family:"R" },
+  { code:"R412", name:"Cerise", hex:"#A83050", family:"R" },
+  { code:"R413", name:"Amaranth", hex:"#A02848", family:"R" },
+  { code:"R50", name:"Orchid Wisp", hex:"#E8C8D0", family:"R" },
+  { code:"R54", name:"Lavender Fog", hex:"#D8B8C8", family:"R" },
+  { code:"R56", name:"Puce", hex:"#987078", family:"R" },
+  { code:"R57", name:"Rose Dust", hex:"#A07078", family:"R" },
+  { code:"R59", name:"Wine Berry", hex:"#783048", family:"R" },
+  { code:"R513", name:"Deep Wine", hex:"#682838", family:"R" },
+  { code:"R514", name:"Prune Juice", hex:"#583038", family:"R" },
+  { code:"R69", name:"Dark Mauve", hex:"#784858", family:"R" },
+  { code:"R612", name:"Raisin", hex:"#503038", family:"R" },
+  { code:"R615", name:"Black Grape", hex:"#382030", family:"R" },
+
+  // ── RED-VIOLET (RV) ── 25 colors
+  { code:"RV01", name:"Water Lily", hex:"#F0D0E0", family:"RV" },
+  { code:"RV04", name:"Light Orchid", hex:"#E8B8D8", family:"RV" },
+  { code:"RV05", name:"Pink Pearl", hex:"#F0C0D0", family:"RV" },
+  { code:"RV08", name:"Pastel Pink", hex:"#F8D0D8", family:"RV" },
+  { code:"RV09", name:"Disco Pink", hex:"#E85098", family:"RV" },
+  { code:"RV17", name:"Pink", hex:"#F088A8", family:"RV" },
+  { code:"RV18", name:"Bubblegum", hex:"#F080A0", family:"RV" },
+  { code:"RV19", name:"Dahlia Pink", hex:"#E060A0", family:"RV" },
+  { code:"RV111", name:"Hot Pink", hex:"#E83888", family:"RV" },
+  { code:"RV23", name:"Pink Wisp", hex:"#F8C8D8", family:"RV" },
+  { code:"RV25", name:"Rosy Lilac", hex:"#D8A0C0", family:"RV" },
+  { code:"RV28", name:"Hibiscus Pink", hex:"#D870A0", family:"RV" },
+  { code:"RV29", name:"Plum Pink", hex:"#C068A0", family:"RV" },
+  { code:"RV212", name:"Rich Raspberry", hex:"#A03070", family:"RV" },
+  { code:"RV33", name:"Thistle", hex:"#D0B0C8", family:"RV" },
+  { code:"RV34", name:"Faded Lilac", hex:"#C8A0C0", family:"RV" },
+  { code:"RV35", name:"Bright Lilac", hex:"#B888C0", family:"RV" },
+  { code:"RV39", name:"Bright Fuchsia", hex:"#D838A0", family:"RV" },
+  { code:"RV310", name:"Fuchsia", hex:"#C83090", family:"RV" },
+  { code:"RV311", name:"Pansy", hex:"#782878", family:"RV" },
+  { code:"RV314", name:"Grape Juice", hex:"#683070", family:"RV" },
+  { code:"RV316", name:"Grape Jelly", hex:"#583060", family:"RV" },
+  { code:"RV57", name:"Dark Lilac", hex:"#685078", family:"RV" },
+  { code:"RV514", name:"Violet Merlot", hex:"#583050", family:"RV" },
+  { code:"RV515", name:"Ripe Mulberry", hex:"#482840", family:"RV" },
+
+  // ── VIOLET (V) ── 18 colors
+  { code:"V08", name:"Light Violet", hex:"#D8C0E0", family:"V" },
+  { code:"V010", name:"Faded Violet", hex:"#B098C0", family:"V" },
+  { code:"V013", name:"Violet", hex:"#7848A0", family:"V" },
+  { code:"V015", name:"Deep Violet", hex:"#583080", family:"V" },
+  { code:"V13", name:"Greyed Lavender", hex:"#9888A0", family:"V" },
+  { code:"V14", name:"Pale Purple", hex:"#C0A8D0", family:"V" },
+  { code:"V18", name:"Bright Lavender", hex:"#B898D0", family:"V" },
+  { code:"V112", name:"Vivid Violet", hex:"#7040B0", family:"V" },
+  { code:"V22", name:"Lavender Wisp", hex:"#D8C8E0", family:"V" },
+  { code:"V29", name:"Dull Violet", hex:"#8870A0", family:"V" },
+  { code:"V216", name:"Morning Glory", hex:"#9878B0", family:"V" },
+  { code:"V32", name:"Icy Periwinkle", hex:"#C0B8D8", family:"V" },
+  { code:"V34", name:"Periwinkle", hex:"#8880B8", family:"V" },
+  { code:"V38", name:"Deep Periwinkle", hex:"#6860A0", family:"V" },
+  { code:"V46", name:"Lavender", hex:"#A898C0", family:"V" },
+  { code:"V412", name:"Lobelia", hex:"#7868A0", family:"V" },
+  { code:"V414", name:"Electric Indigo", hex:"#5840A0", family:"V" },
+  { code:"V416", name:"Deep Purple", hex:"#483080", family:"V" },
+
+  // ── BLUE-VIOLET (BV) ── 24 colors
+  { code:"BV05", name:"Cornflower", hex:"#6888C0", family:"BV" },
+  { code:"BV08", name:"Havelock Blue", hex:"#5878B8", family:"BV" },
+  { code:"BV013", name:"French Ultramarine", hex:"#3050A0", family:"BV" },
+  { code:"BV015", name:"Deep Ultramarine", hex:"#283898", family:"BV" },
+  { code:"BV15", name:"Dusty Periwinkle", hex:"#8898C0", family:"BV" },
+  { code:"BV115", name:"Shadow Blue", hex:"#687898", family:"BV" },
+  { code:"BV26", name:"Pale Blue Violet", hex:"#B8B8D8", family:"BV" },
+  { code:"BV28", name:"Bluebonnet", hex:"#6870B0", family:"BV" },
+  { code:"BV29", name:"Iris", hex:"#5860A8", family:"BV" },
+  { code:"BV210", name:"Blueberry", hex:"#4850A0", family:"BV" },
+  { code:"BV31", name:"Cloud Blue", hex:"#B0C0D8", family:"BV" },
+  { code:"BV32", name:"Pale Sky Blue", hex:"#A8C0E0", family:"BV" },
+  { code:"BV35", name:"Arctic Blue", hex:"#78A0D0", family:"BV" },
+  { code:"BV38", name:"Sky Blue", hex:"#5090D0", family:"BV" },
+  { code:"BV310", name:"Brilliant Blue", hex:"#3878D0", family:"BV" },
+  { code:"BV311", name:"Royal Blue", hex:"#2860C0", family:"BV" },
+  { code:"BV312", name:"Deep Royal Blue", hex:"#1848A8", family:"BV" },
+  { code:"BV314", name:"Lapis Lazuli", hex:"#284898", family:"BV" },
+  { code:"BV315", name:"Cobalt Blue", hex:"#204088", family:"BV" },
+  { code:"BV48", name:"Distressed Denim", hex:"#586880", family:"BV" },
+  { code:"BV414", name:"Denim Blue", hex:"#4060A0", family:"BV" },
+  { code:"BV415", name:"Antwerp Blue", hex:"#285098", family:"BV" },
+  { code:"BV58", name:"Crystal Blue", hex:"#6898C0", family:"BV" },
+  { code:"BV514", name:"Vintage Navy", hex:"#283858", family:"BV" },
+
+  // ── BLUE (B) ── 20 colors
+  { code:"B02", name:"Light Minty Blue", hex:"#D0E8E8", family:"B" },
+  { code:"B03", name:"Frost", hex:"#C8E0E8", family:"B" },
+  { code:"B05", name:"Robin Egg Blue", hex:"#70D0E0", family:"B" },
+  { code:"B06", name:"Light Cerulean", hex:"#58C0D8", family:"B" },
+  { code:"B08", name:"Cotton Candy Blue", hex:"#88D0E0", family:"B" },
+  { code:"B09", name:"Tahitian Blue", hex:"#38A0C8", family:"B" },
+  { code:"B015", name:"Celadon Blue", hex:"#A0D0D8", family:"B" },
+  { code:"B111", name:"Pool Blue", hex:"#40B0D0", family:"B" },
+  { code:"B112", name:"Process Blue", hex:"#0090C8", family:"B" },
+  { code:"B114", name:"Cerulean Blue", hex:"#2888C0", family:"B" },
+  { code:"B115", name:"Classic Blue", hex:"#1870B0", family:"B" },
+  { code:"B21", name:"Porcelain Blue", hex:"#B0C8D8", family:"B" },
+  { code:"B27", name:"Fog Blue", hex:"#90A8C0", family:"B" },
+  { code:"B28", name:"Smoke Blue", hex:"#6888A8", family:"B" },
+  { code:"B310", name:"Blue Dusk", hex:"#405868", family:"B" },
+  { code:"B311", name:"Stone Blue", hex:"#507088", family:"B" },
+  { code:"B315", name:"Deep Cerulean", hex:"#186088", family:"B" },
+  { code:"B411", name:"Rich Slate Blue", hex:"#384858", family:"B" },
+  { code:"B412", name:"Gunmetal Blue", hex:"#303848", family:"B" },
+  { code:"B415", name:"Stormy Night", hex:"#283040", family:"B" },
+
+  // ── BLUE-GREEN (BG) ── 15 colors
+  { code:"BG04", name:"Sea Spray", hex:"#C0E0D8", family:"BG" },
+  { code:"BG05", name:"Light Sea Blue", hex:"#A8D8D0", family:"BG" },
+  { code:"BG09", name:"Aquamarine", hex:"#48C8B8", family:"BG" },
+  { code:"BG011", name:"Teal", hex:"#208888", family:"BG" },
+  { code:"BG19", name:"Sea Blue", hex:"#30A0A0", family:"BG" },
+  { code:"BG114", name:"Faded Teal", hex:"#78B0A8", family:"BG" },
+  { code:"BG21", name:"Mint Whisp", hex:"#C0E8D8", family:"BG" },
+  { code:"BG24", name:"Sea Glass Blue", hex:"#80C8C0", family:"BG" },
+  { code:"BG211", name:"Spearmint", hex:"#68C0A8", family:"BG" },
+  { code:"BG212", name:"Bright Pine Green", hex:"#28A080", family:"BG" },
+  { code:"BG215", name:"Dark Pine Green", hex:"#206858", family:"BG" },
+  { code:"BG310", name:"Seafoam Green", hex:"#90D8C0", family:"BG" },
+  { code:"BG311", name:"Turquoise", hex:"#30B8A0", family:"BG" },
+  { code:"BG314", name:"Peacock Green", hex:"#187858", family:"BG" },
+  { code:"BG315", name:"Castleton Green", hex:"#186850", family:"BG" },
+
+  // ── GREEN (G) ── 21 colors
+  { code:"G012", name:"Mineral Green", hex:"#60A890", family:"G" },
+  { code:"G013", name:"Muted Turquoise", hex:"#88C8B0", family:"G" },
+  { code:"G112", name:"Pale Cobalt Green", hex:"#A0D0B8", family:"G" },
+  { code:"G113", name:"Dusty Jade Green", hex:"#78A890", family:"G" },
+  { code:"G114", name:"Aged Pine Green", hex:"#507860", family:"G" },
+  { code:"G24", name:"Celadon", hex:"#A0D0B0", family:"G" },
+  { code:"G210", name:"Sea Green", hex:"#78B898", family:"G" },
+  { code:"G34", name:"Pale Green", hex:"#B0D8B0", family:"G" },
+  { code:"G36", name:"Glass Green", hex:"#88C898", family:"G" },
+  { code:"G310", name:"Shamrock Green", hex:"#38A068", family:"G" },
+  { code:"G311", name:"Jade Green", hex:"#40A878", family:"G" },
+  { code:"G312", name:"Emerald Green", hex:"#28906A", family:"G" },
+  { code:"G313", name:"Green", hex:"#208858", family:"G" },
+  { code:"G315", name:"Dark Emerald", hex:"#186848", family:"G" },
+  { code:"G316", name:"Deep Jade Green", hex:"#187048", family:"G" },
+  { code:"G41", name:"Peppermint", hex:"#B8E0C0", family:"G" },
+  { code:"G43", name:"Vintage", hex:"#90C8A0", family:"G" },
+  { code:"G44", name:"Sea Glass Green", hex:"#88C0A0", family:"G" },
+  { code:"G47", name:"Spring Green", hex:"#58B878", family:"G" },
+  { code:"G49", name:"Sour Apple", hex:"#68B868", family:"G" },
+  { code:"G410", name:"Grass Green", hex:"#48A060", family:"G" },
+
+  // ── YELLOW-GREEN (YG) ── 20 colors
+  { code:"YG06", name:"Sugarcane", hex:"#C8E8B8", family:"YG" },
+  { code:"YG07", name:"Honeydew Melon", hex:"#C0E0B0", family:"YG" },
+  { code:"YG012", name:"Yellow Green", hex:"#88C060", family:"YG" },
+  { code:"YG015", name:"Dark Olive", hex:"#607840", family:"YG" },
+  { code:"YG111", name:"Celery", hex:"#C8D8A0", family:"YG" },
+  { code:"YG112", name:"Lemon Lime", hex:"#A8D060", family:"YG" },
+  { code:"YG113", name:"Pear Green", hex:"#88B858", family:"YG" },
+  { code:"YG29", name:"Apple Green", hex:"#78B850", family:"YG" },
+  { code:"YG211", name:"Edamame", hex:"#90A868", family:"YG" },
+  { code:"YG212", name:"Guacamole", hex:"#788848", family:"YG" },
+  { code:"YG215", name:"Thatch Green", hex:"#687840", family:"YG" },
+  { code:"YG36", name:"Beige Green", hex:"#B8B898", family:"YG" },
+  { code:"YG312", name:"Artichoke Green", hex:"#788060", family:"YG" },
+  { code:"YG413", name:"Fern Green", hex:"#587848", family:"YG" },
+  { code:"YG414", name:"Dark Fern Green", hex:"#486838", family:"YG" },
+  { code:"YG415", name:"Cascade Green", hex:"#409848", family:"YG" },
+  { code:"YG510", name:"Bud Green", hex:"#78A850", family:"YG" },
+  { code:"YG66", name:"Fresh Green", hex:"#68B848", family:"YG" },
+  { code:"YG610", name:"Bright Lime", hex:"#58C830", family:"YG" },
+  { code:"YG611", name:"Mantis Green", hex:"#60A840", family:"YG" },
+
+  // ── COOL GREY (CG) ── 7 colors
+  { code:"CG01", name:"Cloud Grey", hex:"#E0E0E0", family:"CG" },
+  { code:"CG02", name:"Light Grey", hex:"#D0D0D4", family:"CG" },
+  { code:"CG17", name:"Cool Grey", hex:"#A0A0A8", family:"CG" },
+  { code:"CG18", name:"Icy Grey", hex:"#B8B8C0", family:"CG" },
+  { code:"CG24", name:"Grey", hex:"#888890", family:"CG" },
+  { code:"CG25", name:"Deep Grey", hex:"#585860", family:"CG" },
+  { code:"CG28", name:"Web Grey", hex:"#484850", family:"CG" },
+
+  // ── BLUE-GREY (BGY) ── 9 colors
+  { code:"BGY00", name:"Cashmere Grey", hex:"#C8C0B8", family:"BGY" },
+  { code:"BGY02", name:"Pigeon Grey", hex:"#A8A098", family:"BGY" },
+  { code:"BGY13", name:"Seagull Grey", hex:"#C0B8B0", family:"BGY" },
+  { code:"BGY15", name:"Blue Steel Grey", hex:"#788088", family:"BGY" },
+  { code:"BGY18", name:"Graphite Grey", hex:"#484848", family:"BGY" },
+  { code:"BGY24", name:"Storm Grey", hex:"#585858", family:"BGY" },
+  { code:"BGY25", name:"Cracked Pepper", hex:"#484040", family:"BGY" },
+  { code:"BGY35", name:"Iron Grey", hex:"#505050", family:"BGY" },
+  { code:"BGY38", name:"Charcoal Grey", hex:"#383838", family:"BGY" },
+
+  // ── YELLOW-GREY (YGY) ── 6 colors
+  { code:"YGY02", name:"Abalone Grey", hex:"#B0A8A0", family:"YGY" },
+  { code:"YGY05", name:"Dovetail Grey", hex:"#908880", family:"YGY" },
+  { code:"YGY11", name:"Collingwood Grey", hex:"#B0A8A0", family:"YGY" },
+  { code:"YGY13", name:"Oyster Grey", hex:"#C8C0B0", family:"YGY" },
+  { code:"YGY17", name:"Platinum Grey", hex:"#989088", family:"YGY" },
+  { code:"YGY18", name:"Stone Grey", hex:"#787070", family:"YGY" },
+
+  // ── WARM GREY (WG) ── 9 colors
+  { code:"WG01", name:"Lite Lavender", hex:"#D8D0D8", family:"WG" },
+  { code:"WG04", name:"Icy Lavender", hex:"#C0B8C8", family:"WG" },
+  { code:"WG06", name:"Star Dust", hex:"#B0A8B8", family:"WG" },
+  { code:"WG08", name:"Heathered Grape", hex:"#908898", family:"WG" },
+  { code:"WG10", name:"Porcelain", hex:"#E0D8E0", family:"WG" },
+  { code:"WG26", name:"Silver Grey", hex:"#A0A0A8", family:"WG" },
+  { code:"WG27", name:"Antique Silver", hex:"#888890", family:"WG" },
+  { code:"WG37", name:"Dark Charcoal", hex:"#383840", family:"WG" },
+  { code:"WG38", name:"Caviar", hex:"#282830", family:"WG" },
+
+  // ── GREEN GREY (GG) ── 10 colors
+  { code:"GG03", name:"Silver Cloud", hex:"#D0D0D0", family:"GG" },
+  { code:"GG05", name:"Evergreen Fog", hex:"#B0B8B0", family:"GG" },
+  { code:"GG07", name:"Steel Grey", hex:"#808888", family:"GG" },
+  { code:"GG10", name:"Soft Cool Grey", hex:"#C0C0C0", family:"GG" },
+  { code:"GG11", name:"Fog Grey", hex:"#B8C0B8", family:"GG" },
+  { code:"GG12", name:"Pastel Icy Grey", hex:"#D0D8D8", family:"GG" },
+  { code:"GG15", name:"Dark Neutral Grey", hex:"#505050", family:"GG" },
+  { code:"GG16", name:"Dark Anchor Grey", hex:"#404048", family:"GG" },
+  { code:"GG24", name:"Wispy Grey", hex:"#C8C8C8", family:"GG" },
+  { code:"GG25", name:"Pilgrim Haze", hex:"#B0B0A8", family:"GG" },
+
+  // ── FLUORESCENT (FY) ── 4 colors
+  { code:"FY00", name:"Fluorescent Yellow", hex:"#E8FF00", family:"FY" },
+  { code:"FY01", name:"Fluorescent Green", hex:"#00FF40", family:"FY" },
+  { code:"FY02", name:"Fluorescent Red", hex:"#FF4060", family:"FY" },
+  { code:"FY04", name:"Fluorescent Violet", hex:"#6020D0", family:"FY" },
+
+  // ── NEUTRAL (N) ── 1 colors
+  { code:"120", name:"Black", hex:"#101010", family:"N" },
+];
+
+
+const FAMILY_INFO = {
+  Y:{label:"Yellow",emoji:"🌻"},YR:{label:"Yellow-Red/Orange",emoji:"🍊"},R:{label:"Red",emoji:"🌹"},
+  RV:{label:"Red-Violet",emoji:"🌺"},V:{label:"Violet",emoji:"💜"},BV:{label:"Blue-Violet",emoji:"💎"},
+  B:{label:"Blue",emoji:"🦋"},BG:{label:"Blue-Green",emoji:"🌊"},G:{label:"Green",emoji:"🌿"},
+  YG:{label:"Yellow-Green",emoji:"🍃"},E:{label:"Earth/Brown",emoji:"🪵"},CG:{label:"Cool Grey",emoji:"🌫️"},
+  BGY:{label:"Blue Grey",emoji:"🪨"},YGY:{label:"Yellow Grey",emoji:"🏔️"},WG:{label:"Warm Grey",emoji:"🌒"},
+  GG:{label:"Green Grey",emoji:"🌧️"},FY:{label:"Fluorescent",emoji:"⚡"},N:{label:"Neutral",emoji:"⬛"},
+};
+
+const COZY_PALETTES = [
+  { name:"Herfstbladeren", description:"Warme herfstkleuren voor bladeren en paddestoelen", icon:"🍂", colors:["Y27","YR07","YR015","R012","YR515","E413","YR39","E69"] },
+  { name:"Kaarslicht Avond", description:"Zachte warme tinten voor gezellige avondscènes", icon:"🕯️", colors:["Y00","Y03","YR00","YR03","E44","Y515","BGY00","BGY02"] },
+  { name:"Lavendelweide", description:"Dromerige paarse en groene tinten", icon:"💐", colors:["V08","V14","V013","RV34","YG111","G24","G112","E05"] },
+  { name:"Kerstgezelligheid", description:"Feestelijke rood-groen combinatie met goud", icon:"🎄", colors:["R015","R016","G310","G313","Y111","Y27","E413","BGY02"] },
+  { name:"Oceaan Sereniteit", description:"Rustige blauwen en zeegroen", icon:"🐚", colors:["B03","B05","B112","BG04","BG09","BG311","E05","BGY00"] },
+  { name:"Rozentuin", description:"Romantische roze en groene tinten", icon:"🌷", colors:["R22","R23","R26","RV05","RV17","G24","G112","YG111"] },
+  { name:"Warme Chocolademelk", description:"Bruine en crèmetinten voor knusse scènes", icon:"☕", colors:["E44","E46","E413","E511","E69","Y00","YR00","BGY00"] },
+  { name:"Zonsondergang", description:"Warme oranje en paarse avondgloed", icon:"🌅", colors:["Y09","YR07","YR111","R012","RV29","V08","BV05","B21"] },
+  { name:"Winterwonderland", description:"Koele blauwen en wit voor winterse scènes", icon:"❄️", colors:["B02","B03","B21","BV31","BV32","CG01","CG02","GG12"] },
+  { name:"Boselfje", description:"Betoverde bostinten met warme accenten", icon:"🧚", colors:["G24","G43","G310","YG111","BG310","E06","Y27","V08"] },
+  { name:"Vintage Boekwinkel", description:"Gedempte warme tinten voor nostalgische sfeer", icon:"📚", colors:["E44","E69","E211","YR314","BGY02","YGY05","Y515","R46"] },
+  { name:"Pastel Dromen", description:"Zachte pasteltinten voor dromerige ontwerpen", icon:"🦄", colors:["R22","YR00","Y00","G41","B03","V22","RV08","BG04"] },
+  { name:"Cottagecore", description:"Landelijke bloemen en groen", icon:"🏡", colors:["R23","RV17","Y03","YG111","G24","G112","E44","BG310"] },
+  { name:"Toscaans Landschap", description:"Warme mediterrane aardekleuren", icon:"🫒", colors:["YR07","YR515","Y27","G114","YG211","E44","E211","B28"] },
+  { name:"Bessen & Jam", description:"Rijke bessen- en fruitkleuren", icon:"🫐", colors:["RV212","V013","BV210","R015","R212","RV311","E69","R410"] },
+  { name:"Zeemeermin Schubben", description:"Glinsterende aqua en parelmoer", icon:"🧜‍♀️", colors:["BG09","BG04","B05","B112","V08","RV25","G012","BG311"] },
+];
+
+function hexToHSL(hex) {
+  let r=parseInt(hex.slice(1,3),16)/255, g=parseInt(hex.slice(3,5),16)/255, b=parseInt(hex.slice(5,7),16)/255;
+  let max=Math.max(r,g,b), min=Math.min(r,g,b), h,s,l=(max+min)/2;
+  if(max===min){h=s=0}else{let d=max-min;s=l>0.5?d/(2-max-min):d/(max+min);
+  switch(max){case r:h=((g-b)/d+(g<b?6:0))/6;break;case g:h=((b-r)/d+2)/6;break;case b:h=((r-g)/d+4)/6;break;}}
+  return {h:h*360,s:s*100,l:l*100};
+}
+function getContrastColor(hex){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return(r*299+g*587+b*114)/1000>128?"#2D2016":"#FFF8F0";}
+function colorDistance(h1,h2){const a=hexToHSL(h1),b2=hexToHSL(h2),dh=Math.min(Math.abs(a.h-b2.h),360-Math.abs(a.h-b2.h))/180;return Math.sqrt(dh*dh*2+((a.s-b2.s)/100)**2+((a.l-b2.l)/100)**2);}
+
+function findHarmony(color,type,count=6){
+  const hsl=hexToHSL(color.hex);
+  if(type==="blending") return OHUHU_COLORS.filter(c=>c.code!==color.code&&c.family===color.family).sort((a,b)=>hexToHSL(a.hex).l-hexToHSL(b.hex).l).slice(0,count);
+  let targets=[];
+  if(type==="analogous") return OHUHU_COLORS.filter(c=>c.code!==color.code).map(c=>({...c,dist:colorDistance(color.hex,c.hex)})).sort((a,b)=>a.dist-b.dist).slice(0,count);
+  if(type==="complementary") targets=[(hsl.h+180)%360];
+  if(type==="triadic") targets=[(hsl.h+120)%360,(hsl.h+240)%360];
+  if(type==="split") targets=[(hsl.h+150)%360,(hsl.h+210)%360];
+  return OHUHU_COLORS.filter(c=>c.code!==color.code).map(c=>{const ch=hexToHSL(c.hex).h;const d=Math.min(...targets.map(t=>Math.min(Math.abs(ch-t),360-Math.abs(ch-t))));return{...c,dist:d};}).sort((a,b)=>a.dist-b.dist).slice(0,count);
+}
+
+// ═══ RANDOM COZY PALETTE GENERATOR ═══
+const MOODS = [
+  { id:"cozy", label:"🕯️ Cozy & Warm", emoji:"🕯️", desc:"Warme, knusse tinten", families:["Y","YR","E","R","WG","BGY"], lightBias:0.5 },
+  { id:"nature", label:"🌿 Natuur", emoji:"🌿", desc:"Groenen, aardekleuren & bloemen", families:["G","YG","BG","E","Y"], lightBias:0.4 },
+  { id:"dreamy", label:"💫 Dromerig", emoji:"💫", desc:"Zachte pastels en etherisch", families:["V","RV","BV","B","R"], lightBias:0.7 },
+  { id:"ocean", label:"🌊 Oceaan", emoji:"🌊", desc:"Blauwen, turquoise en zeeschuim", families:["B","BG","BV","G","CG","GG"], lightBias:0.5 },
+  { id:"sunset", label:"🌅 Zonsondergang", emoji:"🌅", desc:"Vurig oranje naar diep paars", families:["YR","R","RV","V","Y"], lightBias:0.4 },
+  { id:"vintage", label:"📜 Vintage", emoji:"📜", desc:"Gedempte nostalgische tinten", families:["E","BGY","YGY","YR","Y","R"], lightBias:0.45 },
+  { id:"berry", label:"🫐 Bessen & Fruit", emoji:"🫐", desc:"Rijke, sappige fruit-tinten", families:["RV","V","R","BV","G"], lightBias:0.35 },
+  { id:"surprise", label:"🎲 Verrassing!", emoji:"🎲", desc:"Willekeurig — laat je verrassen", families:null, lightBias:0.5 },
+];
+
+const COZY_ADJECTIVES = ["Knusse","Dromerige","Zachte","Warme","Stille","Gezellige","Magische","Fluisterende","Gouden","Fluwelen","Herfst","Zoete","Diepe","Betoverde","Rustige","Sprookjes"];
+const COZY_NOUNS = ["Avond","Deken","Theekopje","Kaarsen","Regen","Vuurplaats","Tuin","Bloemen","Bos","Schemering","Droom","Wolk","Herinneringen","Maanlicht","Ochtend","Sterrennacht","Briesje","Zonnestraal"];
+
+function generateRandomName(){
+  const adj=COZY_ADJECTIVES[Math.floor(Math.random()*COZY_ADJECTIVES.length)];
+  const noun=COZY_NOUNS[Math.floor(Math.random()*COZY_NOUNS.length)];
+  return `${adj} ${noun}`;
+}
+
+function generateRandomPalette(mood, count=8){
+  const m = MOODS.find(x=>x.id===mood) || MOODS[MOODS.length-1];
+  let pool = OHUHU_COLORS;
+
+  if(m.families){
+    // Primary pool from mood families
+    pool = OHUHU_COLORS.filter(c=>m.families.includes(c.family));
+  }
+
+  // Ensure variety: pick from different lightness ranges
+  const withHSL = pool.map(c=>({...c, hsl:hexToHSL(c.hex)}));
+
+  // Sort into light/mid/dark buckets
+  const light = withHSL.filter(c=>c.hsl.l > 65);
+  const mid = withHSL.filter(c=>c.hsl.l >= 30 && c.hsl.l <= 65);
+  const dark = withHSL.filter(c=>c.hsl.l < 30);
+
+  const pick = (arr) => {
+    if(arr.length===0) return null;
+    return arr.splice(Math.floor(Math.random()*arr.length), 1)[0];
+  };
+
+  const result = [];
+  // Ensure at least 2 light, 3 mid, 1 dark for good blending variety
+  const lightCount = Math.max(2, Math.round(count * m.lightBias));
+  const darkCount = Math.max(1, Math.round(count * 0.15));
+  const midCount = count - lightCount - darkCount;
+
+  for(let i=0;i<lightCount;i++){const p=pick(light)||pick(mid)||pick(dark);if(p)result.push(p);}
+  for(let i=0;i<midCount;i++){const p=pick(mid)||pick(light)||pick(dark);if(p)result.push(p);}
+  for(let i=0;i<darkCount;i++){const p=pick(dark)||pick(mid)||pick(light);if(p)result.push(p);}
+
+  // Fill any remaining
+  while(result.length < count){
+    const p = pick(withHSL);
+    if(p) result.push(p);
+    else break;
+  }
+
+  // Sort by hue for visual flow
+  result.sort((a,b)=>a.hsl.h - b.hsl.h);
+
+  return {
+    name: generateRandomName(),
+    mood: m,
+    colors: result.map(({hsl, ...c})=>c),
+  };
+}
+
+function OhuhuApp(){
+  const[selectedColor,setSelectedColor]=useState(null);
+  const[activeTab,setActiveTab]=useState("palettes");
+  const[activeFamily,setActiveFamily]=useState(null);
+  const[harmonyType,setHarmonyType]=useState("analogous");
+  const[selectedPalette,setSelectedPalette]=useState(null);
+  const[searchQuery,setSearchQuery]=useState("");
+  const[favorites,setFavorites]=useState([]);
+  const[favName,setFavName]=useState("");
+  const[showSaveDialog,setShowSaveDialog]=useState(false);
+  const[customPalette,setCustomPalette]=useState([]);
+  const[notification,setNotification]=useState(null);
+  const[randomResult,setRandomResult]=useState(null);
+  const[selectedMood,setSelectedMood]=useState("cozy");
+  const[isSpinning,setIsSpinning]=useState(false);
+  const[paletteSize,setPaletteSize]=useState(8);
+  const[scanImage,setScanImage]=useState(null);
+  const[scanResult,setScanResult]=useState(null);
+  const[isScanning,setIsScanning]=useState(false);
+  const[scanError,setScanError]=useState(null);
+
+  // Load favorites from storage
+  useEffect(()=>{
+    (async()=>{try{const r=(() => { const v = localStorage.getItem("ohuhu-favorites"); return v ? {value: v} : null; })();if(r&&r.value)setFavorites(JSON.parse(r.value));}catch(e){console.log("No saved favorites");}})();
+  },[]);
+
+  const saveFavorites=async(newFavs)=>{
+    setFavorites(newFavs);
+    try{localStorage.setItem("ohuhu-favorites", JSON.stringify(newFavs));}catch(e){console.error(e);}
+  };
+
+  const notify=(msg)=>{setNotification(msg);setTimeout(()=>setNotification(null),2000);};
+
+  const addToCustom=(color)=>{
+    if(customPalette.find(c=>c.code===color.code)) return notify("Al toegevoegd!");
+    if(customPalette.length>=12) return notify("Max 12 kleuren per palet");
+    setCustomPalette([...customPalette,color]);
+    notify(`${color.code} toegevoegd`);
+  };
+
+  const removeFromCustom=(code)=>setCustomPalette(customPalette.filter(c=>c.code!==code));
+
+  const saveCustomPalette=async()=>{
+    if(!favName.trim()) return notify("Geef je palet een naam");
+    if(customPalette.length<2) return notify("Voeg minimaal 2 kleuren toe");
+    const newFav={id:Date.now(),name:favName.trim(),colors:customPalette.map(c=>c.code),created:new Date().toISOString()};
+    await saveFavorites([...favorites,newFav]);
+    setFavName("");setCustomPalette([]);setShowSaveDialog(false);
+    notify("Palet opgeslagen! ✨");
+  };
+
+  const deleteFavorite=async(id)=>{await saveFavorites(favorites.filter(f=>f.id!==id));notify("Palet verwijderd");};
+
+  const families=Object.keys(FAMILY_INFO);
+  const filteredColors=useMemo(()=>{
+    let c=OHUHU_COLORS;
+    if(activeFamily)c=c.filter(x=>x.family===activeFamily);
+    if(searchQuery){const q=searchQuery.toLowerCase();c=c.filter(x=>x.code.toLowerCase().includes(q)||x.name.toLowerCase().includes(q));}
+    return c;
+  },[activeFamily,searchQuery]);
+
+  const harmonySuggestions=useMemo(()=>selectedColor?findHarmony(selectedColor,harmonyType,6):[],[selectedColor,harmonyType]);
+
+  const handleColorClick=useCallback((color)=>{setSelectedColor(color);if(activeTab!=="favorites")setActiveTab("harmony");setSelectedPalette(null);},[activeTab]);
+
+  const handleGenerate=()=>{
+    setIsSpinning(true);
+    // Fun delay for anticipation
+    setTimeout(()=>{
+      setRandomResult(generateRandomPalette(selectedMood, paletteSize));
+      setIsSpinning(false);
+    }, 600);
+  };
+
+  const addRandomToCustom=()=>{
+    if(!randomResult) return;
+    setCustomPalette(randomResult.colors.slice(0,12));
+    notify("Kleuren toegevoegd aan je palet builder!");
+  };
+
+  // ═══ AI IMAGE SCAN FUNCTIONS ═══
+  const matchHexToOhuhu=(hex)=>{
+    const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+    let best=null, bestD=Infinity;
+    for(const oc of OHUHU_COLORS){
+      const or2=parseInt(oc.hex.slice(1,3),16),og=parseInt(oc.hex.slice(3,5),16),ob=parseInt(oc.hex.slice(5,7),16);
+      const d=Math.sqrt(2*(r-or2)**2+4*(g-og)**2+3*(b-ob)**2);
+      if(d<bestD){bestD=d;best=oc;}
+    }
+    return best;
+  };
+
+  const analyzeWithAI=async(base64Data)=>{
+    setIsScanning(true);
+    setScanError(null);
+    setScanResult(null);
+    try{
+      const promptText = [
+        "Je bent een expert kleuradviseur voor cozy colouring boeken met alcohol markers.",
+        "",
+        "Bekijk deze kleurplaat (zwart-wit lijntekening) en bedenk 4 verschillende kleurpaletten.",
+        "",
+        'Antwoord ALLEEN met JSON in dit formaat, geen andere tekst:',
+        '{"subject":"korte beschrijving van wat je ziet","palettes":[{"name":"creatieve Nederlandse naam","emoji":"passend emoji","mood":"korte sfeer beschrijving","style":"realistic","colors":["#hex","#hex","#hex","#hex","#hex","#hex","#hex","#hex"]}]}',
+        "",
+        "Regels:",
+        "- Palet 1: Natuurgetrouwe/realistische kleuren voor dit onderwerp",
+        "- Palet 2: Creatieve fantasy-twist (onverwachte maar mooie kleurkeuzes)",
+        "- Palet 3: Cozy en warm (gezellige herfstige/winterse sfeer)",
+        "- Palet 4: Dromerig/pastel (zachte etherische tinten)",
+        "- Elk palet heeft precies 8 hex kleurcodes",
+        "- Kies kleuren die goed blenden (licht+midden+donker mix)",
+        "- Denk aan schaduwen, highlights en accenten",
+        "- Vermijd pure zwart (#000000) en pure wit (#FFFFFF)"
+      ].join("\n");
+      const response=await fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          model:"claude-sonnet-4-20250514",
+          max_tokens:1000,
+          messages:[{role:"user",content:[
+            {type:"image",source:{type:"base64",media_type:"image/png",data:base64Data}},
+            {type:"text",text:promptText}
+          ]}]
+        })
+      });
+      const data=await response.json();
+      const text=data.content?.map(c=>c.text||"").join("")||"";
+      const clean=text.replace(/```json|```/g,"").trim();
+      const parsed=JSON.parse(clean);
+      const palettesWithMatches=parsed.palettes.map(p=>({
+        ...p,
+        matches:p.colors.map(hex=>{
+          const ohuhu=matchHexToOhuhu(hex);
+          return{targetHex:hex, ohuhu};
+        }).filter((m,i,arr)=>arr.findIndex(x=>x.ohuhu.code===m.ohuhu.code)===i)
+      }));
+      setScanResult({subject:parsed.subject, palettes:palettesWithMatches});
+    }catch(e){
+      console.error(e);
+      setScanError("Kon de afbeelding niet analyseren. Probeer het opnieuw!");
+    }
+    setIsScanning(false);
+  };
+
+  const handleImageUpload=(e)=>{
+    const file=e.target.files?.[0];
+    if(!file) return;
+    const reader=new FileReader();
+    reader.onload=(ev)=>{
+      const url=ev.target.result;
+      setScanImage(url);
+      const base64=url.split(",")[1];
+      analyzeWithAI(base64);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleDrop=(e)=>{
+    e.preventDefault();
+    e.stopPropagation();
+    const file=e.dataTransfer?.files?.[0];
+    if(!file||!file.type.startsWith("image/")) return;
+    handleImageUpload({target:{files:[file]}});
+  };
+
+  const addPaletteToCustom=(palette)=>{
+    setCustomPalette(palette.matches.map(m=>m.ohuhu).slice(0,12));
+    notify("Kleuren toegevoegd aan je palet builder!");
+  };
+
+  const Swatch=({color,size="md",showAdd,onClick})=>{
+    const s=size==="sm"?40:size==="lg"?72:56;
+    const fs=size==="sm"?7:size==="lg"?11:9;
+    const ct=getContrastColor(color.hex);
+    const isSel=selectedColor?.code===color.code;
+    return(<div onClick={()=>(onClick||handleColorClick)(color)} style={{width:s,height:s,backgroundColor:color.hex,borderRadius:10,cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",border:isSel?"3px solid #2D2016":"2px solid rgba(0,0,0,0.08)",boxShadow:isSel?"0 0 0 2px #F5E6D3, 0 4px 12px rgba(45,32,22,0.3)":"0 1px 3px rgba(0,0,0,0.06)",transition:"all 0.2s",transform:isSel?"scale(1.1)":"scale(1)",flexShrink:0,position:"relative"}}>
+      <span style={{fontSize:fs,fontWeight:700,color:ct}}>{color.code}</span>
+      {size!=="sm"&&<span style={{fontSize:fs-2,color:ct,opacity:0.8,textAlign:"center",lineHeight:1,maxWidth:"90%",overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis"}}>{color.name}</span>}
+      {showAdd&&<button onClick={e=>{e.stopPropagation();addToCustom(color);}} style={{position:"absolute",top:-4,right:-4,width:18,height:18,borderRadius:9,background:"#2D2016",color:"#FFF8F0",border:"none",fontSize:12,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1}}>+</button>}
+    </div>);
+  };
+
+  return(
+    <div style={{minHeight:"100vh",background:"linear-gradient(135deg, #FFF8F0 0%, #F5E6D3 30%, #FDE8D8 60%, #F5E6D3 100%)",fontFamily:"'DM Sans', -apple-system, sans-serif",color:"#2D2016"}}>
+      <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+
+      {/* Notification toast */}
+      {notification&&<div style={{position:"fixed",top:16,left:"50%",transform:"translateX(-50%)",background:"#2D2016",color:"#FFF8F0",padding:"8px 20px",borderRadius:12,fontSize:13,zIndex:100,boxShadow:"0 4px 20px rgba(0,0,0,0.2)",fontWeight:600,animation:"fadeIn 0.2s"}}>{notification}</div>}
+
+      {/* Header */}
+      <div style={{background:"linear-gradient(135deg, #2D2016 0%, #4A3728 100%)",padding:"16px 16px 12px",color:"#FFF8F0"}}>
+        <div style={{maxWidth:800,margin:"0 auto",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+          <div>
+            <div style={{display:"flex",alignItems:"center",gap:8}}><span style={{fontSize:24}}>🎨</span>
+              <h1 style={{margin:0,fontFamily:"'DM Serif Display', Georgia, serif",fontSize:20,fontWeight:400}}>Ohuhu Palette Picker</h1></div>
+            <p style={{margin:"2px 0 0 32px",fontSize:11,opacity:0.6}}>Honolulu B · Cozy colouring kleurensuggesties · {OHUHU_COLORS.length} markers</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Custom palette builder bar */}
+      {customPalette.length>0&&(
+        <div style={{background:"rgba(45,32,22,0.95)",padding:"8px 16px",display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+          <span style={{fontSize:11,color:"#FFF8F0",fontWeight:600,marginRight:4}}>🎨 Nieuw palet ({customPalette.length}/12):</span>
+          {customPalette.map(c=>(
+            <div key={c.code} onClick={()=>removeFromCustom(c.code)} style={{width:28,height:28,borderRadius:6,background:c.hex,border:"2px solid rgba(255,255,255,0.3)",cursor:"pointer",position:"relative"}} title={`${c.code} - klik om te verwijderen`}>
+              <span style={{position:"absolute",top:-5,right:-5,width:14,height:14,borderRadius:7,background:"#E53935",color:"#fff",fontSize:9,display:"flex",alignItems:"center",justifyContent:"center"}}>×</span>
+            </div>
+          ))}
+          <button onClick={()=>setShowSaveDialog(true)} style={{padding:"4px 12px",borderRadius:8,border:"1px solid rgba(255,255,255,0.3)",background:"transparent",color:"#FFF8F0",fontSize:11,cursor:"pointer",fontWeight:600,fontFamily:"inherit"}}>💾 Opslaan</button>
+          <button onClick={()=>setCustomPalette([])} style={{padding:"4px 8px",borderRadius:8,border:"none",background:"transparent",color:"rgba(255,255,255,0.5)",fontSize:11,cursor:"pointer",fontFamily:"inherit"}}>Wis</button>
+        </div>
+      )}
+
+      {/* Save dialog */}
+      {showSaveDialog&&(
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:50}}>
+          <div style={{background:"#FFF8F0",borderRadius:20,padding:24,maxWidth:360,width:"90%"}}>
+            <h3 style={{margin:"0 0 12px",fontFamily:"'DM Serif Display', Georgia, serif"}}>Palet opslaan</h3>
+            <div style={{display:"flex",gap:3,marginBottom:12,borderRadius:8,overflow:"hidden"}}>{customPalette.map((c,i)=><div key={i} style={{flex:1,height:32,background:c.hex}}/>)}</div>
+            <input value={favName} onChange={e=>setFavName(e.target.value)} placeholder="Naam van je palet..." style={{width:"100%",padding:"10px 14px",borderRadius:10,border:"1px solid rgba(45,32,22,0.15)",background:"#fff",fontSize:14,fontFamily:"inherit",boxSizing:"border-box",marginBottom:12,outline:"none"}}/>
+            <div style={{display:"flex",gap:8}}>
+              <button onClick={saveCustomPalette} style={{flex:1,padding:"10px",borderRadius:10,border:"none",background:"#2D2016",color:"#FFF8F0",fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>Opslaan ✨</button>
+              <button onClick={()=>setShowSaveDialog(false)} style={{padding:"10px 16px",borderRadius:10,border:"1px solid rgba(45,32,22,0.15)",background:"transparent",fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>Annuleer</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div style={{background:"rgba(255,253,248,0.95)",borderBottom:"1px solid rgba(45,32,22,0.08)",position:"sticky",top:0,zIndex:10,backdropFilter:"blur(10px)"}}>
+        <div style={{maxWidth:800,margin:"0 auto",display:"flex"}}>
+          {[{id:"palettes",label:"🎯 Paletten"},{id:"scan",label:"📸 Scan"},{id:"random",label:"🎲 Random"},{id:"browse",label:"🔍 Kleuren"},{id:"harmony",label:"✨ Harmonie"},{id:"favorites",label:`❤️ (${favorites.length})`}].map(tab=>(
+            <button key={tab.id} onClick={()=>{setActiveTab(tab.id);setSelectedPalette(null);}} style={{flex:1,padding:"10px 4px",border:"none",background:activeTab===tab.id?"rgba(45,32,22,0.06)":"transparent",borderBottom:activeTab===tab.id?"2px solid #8B5E3C":"2px solid transparent",color:activeTab===tab.id?"#2D2016":"#8B7355",fontWeight:activeTab===tab.id?700:500,fontSize:11,cursor:"pointer",fontFamily:"inherit",transition:"all 0.2s"}}>{tab.label}</button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{maxWidth:800,margin:"0 auto",padding:16}}>
+
+        {/* ═══ PALETTES TAB ═══ */}
+        {activeTab==="palettes"&&!selectedPalette&&(
+          <div>
+            <p style={{fontSize:12,color:"#8B7355",margin:"0 0 14px"}}>Kant-en-klare kleurcombinaties voor cozy colouring boeken.</p>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill, minmax(240px, 1fr))",gap:10}}>
+              {COZY_PALETTES.map((p,i)=>{
+                const cols=p.colors.map(code=>OHUHU_COLORS.find(c=>c.code===code)).filter(Boolean);
+                return(<div key={i} onClick={()=>setSelectedPalette(p)} style={{background:"rgba(255,253,248,0.9)",borderRadius:14,padding:14,cursor:"pointer",border:"1px solid rgba(45,32,22,0.06)",boxShadow:"0 1px 4px rgba(0,0,0,0.04)",transition:"all 0.2s"}} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-2px)";e.currentTarget.style.boxShadow="0 4px 16px rgba(0,0,0,0.08)";}} onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow="0 1px 4px rgba(0,0,0,0.04)";}}>
+                  <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:6}}><span style={{fontSize:18}}>{p.icon}</span><span style={{fontWeight:700,fontFamily:"'DM Serif Display', Georgia, serif",fontSize:14}}>{p.name}</span></div>
+                  <p style={{fontSize:10,color:"#8B7355",margin:"0 0 8px",lineHeight:1.3}}>{p.description}</p>
+                  <div style={{display:"flex",gap:2,borderRadius:6,overflow:"hidden"}}>{cols.map((c,j)=><div key={j} style={{flex:1,height:24,background:c.hex}}/>)}</div>
+                </div>);
+              })}
+            </div>
+          </div>
+        )}
+
+        {activeTab==="palettes"&&selectedPalette&&(
+          <div>
+            <button onClick={()=>setSelectedPalette(null)} style={{background:"none",border:"none",color:"#8B5E3C",cursor:"pointer",fontSize:12,padding:0,marginBottom:10,fontFamily:"inherit",fontWeight:600}}>← Terug</button>
+            <div style={{background:"rgba(255,253,248,0.95)",borderRadius:16,padding:20,border:"1px solid rgba(45,32,22,0.08)"}}>
+              <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4}}><span style={{fontSize:28}}>{selectedPalette.icon}</span><h2 style={{margin:0,fontFamily:"'DM Serif Display', Georgia, serif",fontSize:22}}>{selectedPalette.name}</h2></div>
+              <p style={{color:"#8B7355",fontSize:12,marginBottom:16}}>{selectedPalette.description}</p>
+              <div style={{display:"flex",borderRadius:10,overflow:"hidden",marginBottom:16,height:40}}>{selectedPalette.colors.map((code,i)=>{const c=OHUHU_COLORS.find(x=>x.code===code);return c?<div key={i} style={{flex:1,background:c.hex}}/>:null;})}</div>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill, minmax(140px, 1fr))",gap:8}}>
+                {selectedPalette.colors.map((code,i)=>{const c=OHUHU_COLORS.find(x=>x.code===code);if(!c)return null;const ct=getContrastColor(c.hex);
+                return(<div key={i} style={{background:c.hex,borderRadius:10,padding:12,cursor:"pointer",transition:"transform 0.2s",position:"relative"}} onClick={()=>handleColorClick(c)} onMouseEnter={e=>e.currentTarget.style.transform="scale(1.03)"} onMouseLeave={e=>e.currentTarget.style.transform=""}>
+                  <button onClick={e=>{e.stopPropagation();addToCustom(c);}} style={{position:"absolute",top:6,right:6,width:22,height:22,borderRadius:11,background:"rgba(0,0,0,0.2)",color:ct,border:"none",fontSize:14,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>+</button>
+                  <div style={{fontWeight:700,color:ct,fontSize:13}}>{c.code}</div>
+                  <div style={{color:ct,fontSize:10,opacity:0.85}}>{c.name}</div>
+                  <div style={{color:ct,fontSize:8,opacity:0.5,marginTop:2}}>{c.hex}</div>
+                </div>);})}
+              </div>
+              <p style={{fontSize:10,color:"#8B7355",marginTop:12,fontStyle:"italic"}}>💡 Klik op + om aan je eigen palet toe te voegen · Klik op kleur voor harmonie</p>
+            </div>
+          </div>
+        )}
+
+        {/* ═══ SCAN / AI ANALYSE TAB ═══ */}
+        {activeTab==="scan"&&(
+          <div>
+            <div style={{textAlign:"center",padding:"48px 24px"}}>
+              <span style={{fontSize:56,display:"block",marginBottom:16}}>📸</span>
+              <h3 style={{fontFamily:"'DM Serif Display', Georgia, serif",fontSize:20,margin:"0 0 8px"}}>AI Kleurplaat Scanner</h3>
+              <p style={{fontSize:13,color:"#8B7355",maxWidth:400,margin:"0 auto 20px",lineHeight:1.6}}>Upload een kleurplaat en laat AI het onderwerp herkennen en 4 unieke kleurpaletten bedenken: natuurgetrouw, fantasy, cozy en dromerig.</p>
+              <div style={{background:"rgba(45,32,22,0.04)",borderRadius:16,padding:20,maxWidth:440,margin:"0 auto"}}>
+                <span style={{fontSize:24,display:"block",marginBottom:8}}>✨</span>
+                <p style={{fontSize:13,fontWeight:600,color:"#2D2016",margin:"0 0 6px"}}>Deze functie werkt in Claude.ai</p>
+                <p style={{fontSize:11,color:"#8B7355",lineHeight:1.5,margin:0}}>De scan tab gebruikt AI om je kleurplaat te analyseren. Open de app als artifact in Claude.ai om deze feature te gebruiken. Alle andere tabs werken hier gewoon!</p>
+              </div>
+            </div>
+            ):(
+              <div>
+                <div style={{display:"flex",gap:16,marginBottom:16,flexWrap:"wrap",alignItems:"flex-start"}}>
+                  <div style={{position:"relative"}}>
+                    <img src={scanImage} alt="Kleurplaat" style={{maxWidth:160,maxHeight:160,borderRadius:14,border:"2px solid rgba(45,32,22,0.08)",objectFit:"cover"}}/>
+                    <button onClick={()=>{setScanImage(null);setScanResult(null);setScanError(null);}} style={{position:"absolute",top:6,right:6,width:26,height:26,borderRadius:13,background:"rgba(0,0,0,0.5)",color:"#fff",border:"none",fontSize:14,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>x</button>
+                  </div>
+                  <div style={{flex:1,minWidth:180}}>
+                    {isScanning&&(
+                      <div>
+                        <h3 style={{fontFamily:"'DM Serif Display', Georgia, serif",fontSize:18,margin:"0 0 8px"}}>AI is aan het nadenken...</h3>
+                        <p style={{fontSize:12,color:"#8B7355"}}>Even geduld, ik bekijk wat er op je kleurplaat staat en bedenk 4 unieke kleurconcepten...</p>
+                      </div>
+                    )}
+                    {scanError&&(
+                      <div>
+                        <p style={{fontSize:13,color:"#C62828",fontWeight:600}}>{scanError}</p>
+                        <button onClick={()=>{setScanImage(null);setScanResult(null);setScanError(null);}} style={{marginTop:8,padding:"8px 16px",borderRadius:10,background:"#2D2016",color:"#FFF8F0",fontSize:12,cursor:"pointer",fontWeight:600,fontFamily:"inherit",border:"none"}}>Probeer opnieuw</button>
+                      </div>
+                    )}
+                    {!isScanning&&scanResult&&(
+                      <div>
+                        <h3 style={{fontFamily:"'DM Serif Display', Georgia, serif",fontSize:18,margin:"0 0 4px"}}>{scanResult.subject}</h3>
+                        <p style={{fontSize:11,color:"#8B7355",margin:"0 0 8px"}}>4 kleurconcepten gevonden!</p>
+                        <button onClick={()=>{setScanImage(null);setScanResult(null);setScanError(null);}} style={{padding:"6px 14px",borderRadius:8,border:"none",background:"#2D2016",color:"#FFF8F0",fontSize:11,cursor:"pointer",fontWeight:600,fontFamily:"inherit"}}>Andere plaat uploaden</button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {!isScanning&&scanResult&&scanResult.palettes.map((palette,pi)=>(
+                  <div key={pi} style={{background:"rgba(255,253,248,0.95)",borderRadius:20,padding:18,border:"1px solid rgba(45,32,22,0.06)",boxShadow:"0 2px 12px rgba(0,0,0,0.03)",marginBottom:12}}>
+                    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:4,flexWrap:"wrap",gap:6}}>
+                      <div style={{display:"flex",alignItems:"center",gap:6}}>
+                        <span style={{fontSize:22}}>{palette.emoji}</span>
+                        <div>
+                          <h4 style={{margin:0,fontFamily:"'DM Serif Display', Georgia, serif",fontSize:16}}>{palette.name}</h4>
+                          <p style={{margin:0,fontSize:10,color:"#8B7355"}}>{palette.mood}</p>
+                        </div>
+                      </div>
+                      <button onClick={()=>addPaletteToCustom(palette)} style={{padding:"6px 12px",borderRadius:8,border:"1px solid rgba(45,32,22,0.15)",background:"transparent",color:"#8B5E3C",fontSize:10,cursor:"pointer",fontWeight:600,fontFamily:"inherit"}}>Naar builder</button>
+                    </div>
+                    <div style={{display:"flex",gap:3,alignItems:"center",margin:"10px 0"}}>
+                      <div style={{flex:1}}>
+                        <div style={{fontSize:8,color:"#B8A690",marginBottom:2}}>Doelkleur</div>
+                        <div style={{display:"flex",borderRadius:8,overflow:"hidden",height:20}}>
+                          {palette.matches.map((m,i)=><div key={i} style={{flex:1,background:m.targetHex}}/>)}
+                        </div>
+                      </div>
+                      <div style={{fontSize:12,color:"#B8A690",flexShrink:0,padding:"0 4px"}}>{"\u2192"}</div>
+                      <div style={{flex:1}}>
+                        <div style={{fontSize:8,color:"#B8A690",marginBottom:2}}>Ohuhu match</div>
+                        <div style={{display:"flex",borderRadius:8,overflow:"hidden",height:20}}>
+                          {palette.matches.map((m,i)=><div key={i} style={{flex:1,background:m.ohuhu.hex}}/>)}
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:8}}>
+                      {palette.matches.map((m,i)=>{
+                        const ct=getContrastColor(m.ohuhu.hex);
+                        return(
+                          <div key={i} style={{borderRadius:10,overflow:"hidden",cursor:"pointer",transition:"transform 0.2s",flex:"1 0 70px",maxWidth:100,minWidth:60}}
+                            onClick={()=>handleColorClick(m.ohuhu)}>
+                            <div style={{height:5,display:"flex"}}><div style={{flex:1,background:m.targetHex}}/><div style={{flex:1,background:m.ohuhu.hex}}/></div>
+                            <div style={{background:m.ohuhu.hex,padding:"8px 6px",textAlign:"center",position:"relative"}}>
+                              <button onClick={e=>{e.stopPropagation();addToCustom(m.ohuhu);}} style={{position:"absolute",top:3,right:3,width:18,height:18,borderRadius:9,background:"rgba(0,0,0,0.12)",color:ct,border:"none",fontSize:11,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>+</button>
+                              <div style={{fontWeight:700,color:ct,fontSize:11}}>{m.ohuhu.code}</div>
+                              <div style={{color:ct,fontSize:8,opacity:0.8}}>{m.ohuhu.name}</div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ═══ RANDOM GENERATOR TAB ═══ */}
+        {activeTab==="random"&&(
+          <div>
+            <div style={{textAlign:"center",marginBottom:16}}>
+              <p style={{fontSize:13,color:"#8B7355",margin:"0 0 16px"}}>Kies een sfeer en laat de magie gebeuren!</p>
+
+              {/* Mood selector */}
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill, minmax(140px, 1fr))",gap:8,marginBottom:16}}>
+                {MOODS.map(m=>(
+                  <button key={m.id} onClick={()=>setSelectedMood(m.id)} style={{padding:"10px 8px",borderRadius:12,border:selectedMood===m.id?"2px solid #8B5E3C":"2px solid rgba(45,32,22,0.08)",background:selectedMood===m.id?"rgba(139,94,60,0.1)":"rgba(255,253,248,0.9)",cursor:"pointer",fontFamily:"inherit",transition:"all 0.2s",textAlign:"center"}}
+                    onMouseEnter={e=>e.currentTarget.style.transform="translateY(-1px)"}
+                    onMouseLeave={e=>e.currentTarget.style.transform=""}>
+                    <div style={{fontSize:22,marginBottom:2}}>{m.emoji}</div>
+                    <div style={{fontSize:11,fontWeight:selectedMood===m.id?700:500,color:"#2D2016"}}>{m.label.split(" ").slice(1).join(" ")}</div>
+                    <div style={{fontSize:9,color:"#8B7355",marginTop:2}}>{m.desc}</div>
+                  </button>
+                ))}
+              </div>
+
+              {/* Size selector */}
+              <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginBottom:16}}>
+                <span style={{fontSize:11,color:"#8B7355"}}>Aantal kleuren:</span>
+                {[5,6,8,10].map(n=>(
+                  <button key={n} onClick={()=>setPaletteSize(n)} style={{width:32,height:32,borderRadius:8,border:paletteSize===n?"2px solid #8B5E3C":"1px solid rgba(45,32,22,0.12)",background:paletteSize===n?"#2D2016":"rgba(255,253,248,0.9)",color:paletteSize===n?"#FFF8F0":"#8B7355",fontWeight:700,fontSize:12,cursor:"pointer",fontFamily:"inherit"}}>{n}</button>
+                ))}
+              </div>
+
+              {/* Generate button */}
+              <button onClick={handleGenerate} disabled={isSpinning} style={{padding:"14px 40px",borderRadius:16,border:"none",background:isSpinning?"#B8A690":"linear-gradient(135deg, #8B5E3C, #6B3A2A)",color:"#FFF8F0",fontSize:16,fontWeight:700,cursor:isSpinning?"wait":"pointer",fontFamily:"'DM Serif Display', Georgia, serif",boxShadow:"0 4px 20px rgba(139,94,60,0.3)",transition:"all 0.3s",transform:isSpinning?"scale(0.95)":"scale(1)",letterSpacing:1}}>
+                {isSpinning ? "✨ Mixen..." : "🎲 Genereer Palet!"}
+              </button>
+            </div>
+
+            {/* Result */}
+            {randomResult&&!isSpinning&&(
+              <div style={{background:"rgba(255,253,248,0.95)",borderRadius:20,padding:20,border:"1px solid rgba(45,32,22,0.06)",boxShadow:"0 4px 20px rgba(0,0,0,0.04)",animation:"fadeIn 0.4s"}}>
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:4,flexWrap:"wrap",gap:8}}>
+                  <div>
+                    <span style={{fontSize:22,marginRight:6}}>{randomResult.mood.emoji}</span>
+                    <span style={{fontFamily:"'DM Serif Display', Georgia, serif",fontSize:20}}>{randomResult.name}</span>
+                  </div>
+                  <div style={{display:"flex",gap:6}}>
+                    <button onClick={addRandomToCustom} style={{padding:"6px 14px",borderRadius:8,border:"1px solid rgba(45,32,22,0.15)",background:"transparent",color:"#8B5E3C",fontSize:11,cursor:"pointer",fontWeight:600,fontFamily:"inherit"}}>📋 Kopieer naar builder</button>
+                    <button onClick={handleGenerate} style={{padding:"6px 14px",borderRadius:8,border:"none",background:"#2D2016",color:"#FFF8F0",fontSize:11,cursor:"pointer",fontWeight:600,fontFamily:"inherit"}}>🎲 Opnieuw</button>
+                  </div>
+                </div>
+                <p style={{fontSize:11,color:"#8B7355",margin:"4px 0 14px"}}>{randomResult.mood.desc} · {randomResult.colors.length} kleuren</p>
+
+                {/* Color bar */}
+                <div style={{display:"flex",borderRadius:12,overflow:"hidden",marginBottom:16,height:56,boxShadow:"0 2px 8px rgba(0,0,0,0.06)"}}>
+                  {randomResult.colors.map((c,i)=>(
+                    <div key={i} style={{flex:1,background:c.hex,cursor:"pointer",transition:"flex 0.2s"}}
+                      onClick={()=>handleColorClick(c)}
+                      onMouseEnter={e=>e.currentTarget.style.flex="1.8"}
+                      onMouseLeave={e=>e.currentTarget.style.flex="1"}/>
+                  ))}
+                </div>
+
+                {/* Individual colors */}
+                <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill, minmax(110px, 1fr))",gap:8}}>
+                  {randomResult.colors.map((c,i)=>{
+                    const ct=getContrastColor(c.hex);
+                    return(
+                      <div key={i} style={{background:c.hex,borderRadius:12,padding:12,cursor:"pointer",transition:"transform 0.2s",position:"relative"}}
+                        onClick={()=>handleColorClick(c)}
+                        onMouseEnter={e=>e.currentTarget.style.transform="scale(1.04)"}
+                        onMouseLeave={e=>e.currentTarget.style.transform=""}>
+                        <button onClick={e=>{e.stopPropagation();addToCustom(c);}} style={{position:"absolute",top:6,right:6,width:22,height:22,borderRadius:11,background:"rgba(0,0,0,0.15)",color:ct,border:"none",fontSize:13,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>+</button>
+                        <div style={{fontWeight:700,color:ct,fontSize:13}}>{c.code}</div>
+                        <div style={{color:ct,fontSize:10,opacity:0.85}}>{c.name}</div>
+                        <div style={{color:ct,fontSize:8,opacity:0.5,marginTop:2}}>{c.hex}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <p style={{fontSize:10,color:"#8B7355",marginTop:14,textAlign:"center",fontStyle:"italic"}}>
+                  💡 Klik op een kleur voor harmonie-suggesties · + om aan je palet toe te voegen · 📋 om alles naar de builder te kopiëren
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ═══ BROWSE TAB ═══ */}
+        {activeTab==="browse"&&(
+          <div>
+            <input type="text" placeholder="Zoek op code of naam..." value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} style={{width:"100%",padding:"9px 14px",borderRadius:10,border:"1px solid rgba(45,32,22,0.12)",background:"rgba(255,253,248,0.95)",fontSize:13,fontFamily:"inherit",color:"#2D2016",outline:"none",boxSizing:"border-box",marginBottom:10}}/>
+            <div style={{display:"flex",flexWrap:"wrap",gap:4,marginBottom:12}}>
+              <button onClick={()=>setActiveFamily(null)} style={{padding:"5px 10px",borderRadius:16,border:"1px solid rgba(45,32,22,0.12)",background:!activeFamily?"#2D2016":"rgba(255,253,248,0.9)",color:!activeFamily?"#FFF8F0":"#8B7355",fontSize:10,cursor:"pointer",fontWeight:600,fontFamily:"inherit"}}>Alle ({OHUHU_COLORS.length})</button>
+              {families.map(f=>{const cnt=OHUHU_COLORS.filter(c=>c.family===f).length;return(
+                <button key={f} onClick={()=>setActiveFamily(activeFamily===f?null:f)} style={{padding:"5px 8px",borderRadius:16,border:"1px solid rgba(45,32,22,0.12)",background:activeFamily===f?"#2D2016":"rgba(255,253,248,0.9)",color:activeFamily===f?"#FFF8F0":"#8B7355",fontSize:10,cursor:"pointer",fontWeight:activeFamily===f?600:400,fontFamily:"inherit"}}>{FAMILY_INFO[f].emoji} {f} ({cnt})</button>
+              );})}
+            </div>
+            <p style={{fontSize:10,color:"#B8A690",margin:"0 0 8px"}}>Klik + om aan je palet toe te voegen · Klik op kleur voor harmonie</p>
+            <div style={{display:"flex",flexWrap:"wrap",gap:5}}>
+              {filteredColors.map(c=><Swatch key={c.code} color={c} showAdd={true}/>)}
+            </div>
+            {filteredColors.length===0&&<p style={{textAlign:"center",color:"#8B7355",fontSize:13,marginTop:40}}>Geen kleuren gevonden voor "{searchQuery}"</p>}
+          </div>
+        )}
+
+        {/* ═══ HARMONY TAB ═══ */}
+        {activeTab==="harmony"&&(
+          <div>
+            {!selectedColor?(
+              <div style={{textAlign:"center",padding:"50px 20px",color:"#8B7355"}}>
+                <span style={{fontSize:44,display:"block",marginBottom:12}}>🎨</span>
+                <p style={{fontSize:14,fontWeight:600,marginBottom:6}}>Kies een kleur</p>
+                <p style={{fontSize:11}}>Ga naar "Alle Kleuren" of klik op een kleur in een palet</p>
+              </div>
+            ):(
+              <div>
+                <div style={{background:selectedColor.hex,borderRadius:14,padding:18,marginBottom:14,position:"relative"}}>
+                  <button onClick={e=>{e.stopPropagation();addToCustom(selectedColor);}} style={{position:"absolute",top:10,right:10,padding:"4px 10px",borderRadius:8,background:"rgba(0,0,0,0.15)",color:getContrastColor(selectedColor.hex),border:"none",fontSize:11,cursor:"pointer",fontWeight:600,fontFamily:"inherit"}}>+ Palet</button>
+                  <div style={{color:getContrastColor(selectedColor.hex),fontFamily:"'DM Serif Display', Georgia, serif",fontSize:22}}>{selectedColor.code}</div>
+                  <div style={{color:getContrastColor(selectedColor.hex),fontSize:13,opacity:0.85}}>{selectedColor.name} · {selectedColor.hex}</div>
+                  <div style={{color:getContrastColor(selectedColor.hex),fontSize:11,opacity:0.6,marginTop:2}}>Familie: {FAMILY_INFO[selectedColor.family]?.emoji} {FAMILY_INFO[selectedColor.family]?.label}</div>
+                </div>
+
+                <div style={{display:"flex",gap:5,marginBottom:12,flexWrap:"wrap"}}>
+                  {[{id:"analogous",label:"🌈 Analoog"},{id:"complementary",label:"🔄 Complementair"},{id:"triadic",label:"🔺 Triadisch"},{id:"split",label:"💫 Split-comp."},{id:"blending",label:"🖌️ Blending"}].map(h=>(
+                    <button key={h.id} onClick={()=>setHarmonyType(h.id)} style={{padding:"7px 12px",borderRadius:10,border:"1px solid rgba(45,32,22,0.12)",background:harmonyType===h.id?"#2D2016":"rgba(255,253,248,0.9)",color:harmonyType===h.id?"#FFF8F0":"#8B7355",fontSize:11,cursor:"pointer",fontWeight:harmonyType===h.id?700:500,fontFamily:"inherit"}}>{h.label}</button>
+                  ))}
+                </div>
+
+                <p style={{fontSize:11,color:"#8B7355",marginBottom:10}}>
+                  {harmonyType==="analogous"&&"Dichtbij gelegen kleuren — perfect voor zachte overgangen en blending."}
+                  {harmonyType==="complementary"&&"Tegenovergestelde kleuren — geeft contrast en spanning."}
+                  {harmonyType==="triadic"&&"Drie gelijkmatig verdeelde kleuren — levendig maar gebalanceerd."}
+                  {harmonyType==="split"&&"Split-complementair — contrast maar zachter dan puur complementair."}
+                  {harmonyType==="blending"&&"Kleuren uit dezelfde familie — ideaal voor schaduwen en diepte."}
+                </p>
+
+                <div style={{display:"flex",borderRadius:10,overflow:"hidden",marginBottom:14,height:36}}>
+                  <div style={{flex:1.5,background:selectedColor.hex}}/>
+                  {harmonySuggestions.map((c,i)=><div key={i} style={{flex:1,background:c.hex}}/>)}
+                </div>
+
+                <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill, minmax(130px, 1fr))",gap:7}}>
+                  {harmonySuggestions.map((c,i)=>{const ct=getContrastColor(c.hex);return(
+                    <div key={i} style={{background:c.hex,borderRadius:10,padding:10,cursor:"pointer",transition:"transform 0.2s",position:"relative"}} onClick={()=>handleColorClick(c)} onMouseEnter={e=>e.currentTarget.style.transform="scale(1.03)"} onMouseLeave={e=>e.currentTarget.style.transform=""}>
+                      <button onClick={e=>{e.stopPropagation();addToCustom(c);}} style={{position:"absolute",top:4,right:4,width:20,height:20,borderRadius:10,background:"rgba(0,0,0,0.15)",color:ct,border:"none",fontSize:12,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>+</button>
+                      <div style={{fontWeight:700,color:ct,fontSize:12}}>{c.code}</div>
+                      <div style={{color:ct,fontSize:10,opacity:0.85}}>{c.name}</div>
+                      <div style={{color:ct,fontSize:8,opacity:0.5,marginTop:2}}>{c.hex}</div>
+                    </div>);})}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ═══ FAVORITES TAB ═══ */}
+        {activeTab==="favorites"&&(
+          <div>
+            {favorites.length===0?(
+              <div style={{textAlign:"center",padding:"50px 20px",color:"#8B7355"}}>
+                <span style={{fontSize:44,display:"block",marginBottom:12}}>❤️</span>
+                <p style={{fontSize:14,fontWeight:600,marginBottom:6}}>Nog geen favoriete paletten</p>
+                <p style={{fontSize:11}}>Gebruik de + knop bij kleuren om een palet samen te stellen en sla het op!</p>
+              </div>
+            ):(
+              <div style={{display:"grid",gridTemplateColumns:"1fr",gap:12}}>
+                {favorites.map(fav=>{
+                  const cols=fav.colors.map(code=>OHUHU_COLORS.find(c=>c.code===code)).filter(Boolean);
+                  return(<div key={fav.id} style={{background:"rgba(255,253,248,0.95)",borderRadius:14,padding:16,border:"1px solid rgba(45,32,22,0.06)"}}>
+                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+                      <h3 style={{margin:0,fontFamily:"'DM Serif Display', Georgia, serif",fontSize:16}}>❤️ {fav.name}</h3>
+                      <button onClick={()=>deleteFavorite(fav.id)} style={{background:"none",border:"none",color:"#B8A690",cursor:"pointer",fontSize:11,fontFamily:"inherit"}}>🗑️ Verwijder</button>
+                    </div>
+                    <div style={{display:"flex",borderRadius:8,overflow:"hidden",marginBottom:10,height:32}}>{cols.map((c,i)=><div key={i} style={{flex:1,background:c.hex}}/>)}</div>
+                    <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+                      {cols.map((c,i)=><Swatch key={i} color={c} size="sm"/>)}
+                    </div>
+                    <p style={{fontSize:9,color:"#B8A690",margin:"8px 0 0"}}>Opgeslagen op {new Date(fav.created).toLocaleDateString("nl-NL")}</p>
+                  </div>);
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div style={{textAlign:"center",padding:"16px",fontSize:9,color:"#B8A690",marginTop:16}}>
+        Kleuren zijn digitale benaderingen van de officiële swatch cards · Werkelijke markerkleuren wijken af op papier · Ohuhu Honolulu™ B 320
+      </div>
+    </div>
+  );
+}
+
+    ReactDOM.render(<OhuhuApp />, document.getElementById('root'));
+  </script>
+</body>
+</html>
